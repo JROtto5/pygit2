@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import weakref
 from collections.abc import Callable
+from os import PathLike
 from typing import TYPE_CHECKING
 
 from ._pygit2 import Blob, FilterSource
@@ -181,7 +182,7 @@ class FilterList:
         finally:
             C.git_buf_dispose(buf)
 
-    def apply_to_file(self, repo: BaseRepository, path: str) -> bytes:
+    def apply_to_file(self, repo: BaseRepository, path: str | PathLike[str]) -> bytes:
         """
         Apply a filter list to the contents of a file on disk.
         Return the filtered contents.

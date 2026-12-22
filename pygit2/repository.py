@@ -27,8 +27,7 @@ import tarfile
 import warnings
 from collections.abc import Callable, Iterator
 from io import BytesIO
-from os import fspath
-from pathlib import Path
+from os import PathLike, fspath
 from string import hexdigits
 from time import time
 from typing import TYPE_CHECKING, overload
@@ -173,7 +172,7 @@ class BaseRepository(_Repository):
 
     def pack(
         self,
-        path: str | Path | None = None,
+        path: str | PathLike[str] | None = None,
         pack_delegate: Callable[[PackBuilder], None] | None = None,
         n_threads: int | None = None,
     ) -> int:
@@ -210,7 +209,7 @@ class BaseRepository(_Repository):
 
     def hashfile(
         self,
-        path: str,
+        path: str | PathLike[str],
         object_type: ObjectType = ObjectType.BLOB,
         as_path: str | None = None,
     ) -> Oid:
@@ -262,7 +261,7 @@ class BaseRepository(_Repository):
         return oid
 
     def load_filter_list(
-        self, path: str, mode: FilterMode = FilterMode.TO_ODB
+        self, path: str | PathLike[str], mode: FilterMode = FilterMode.TO_ODB
     ) -> FilterList | None:
         """
         Load the filter list for a given path.
@@ -1712,7 +1711,7 @@ class BaseRepository(_Repository):
     #
     def get_attr(
         self,
-        path: str | bytes | Path,
+        path: str | bytes | PathLike[str],
         name: str | bytes,
         flags: AttrCheck = AttrCheck.FILE_THEN_INDEX,
         commit: Oid | str | None = None,
@@ -1997,7 +1996,7 @@ class BaseRepository(_Repository):
 class Repository(BaseRepository):
     def __init__(
         self,
-        path: str | bytes | None | Path = None,
+        path: str | bytes | PathLike[str] | None = None,
         flags: RepositoryOpenFlag = RepositoryOpenFlag.DEFAULT,
     ):
         """

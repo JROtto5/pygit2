@@ -88,6 +88,51 @@ def test_set_workdir(testrepo: Repository, tmp_path: Path) -> None:
     assert Path(testrepo.workdir).resolve() == directory.resolve()
 
 
+class _PathLike:
+    def __init__(self, path: str) -> None:
+        self.path = path
+
+    def __fspath__(self) -> str:
+        return self.path
+
+
+def test_pathlike_arguments(
+    testrepo_path: tuple[Repository, Path], tmp_path: Path
+) -> None:
+    testrepo, path = testrepo_path
+    hello = str(path / 'hello.txt')
+    (path / '.gitattributes').write_text('*.txt text eol=crlf\n')
+
+    assert Repository(_PathLike(str(path))).workdir == testrepo.workdir
+    assert pygit2.discover_repository(_PathLike(str(path))) == testrepo.path
+    assert pygit2.init_file_backend(_PathLike(str(path))) is not None
+    assert pygit2.hashfile(_PathLike(hello)) == pygit2.hashfile(hello)
+    assert testrepo.hashfile(_PathLike(hello)) == testrepo.hashfile(hello)
+    assert testrepo.create_blob_fromdisk(
+        _PathLike(hello)
+    ) == testrepo.create_blob_fromdisk(hello)
+    assert testrepo.create_blob_fromworkdir(
+        _PathLike('hello.txt')
+    ) == testrepo.create_blob_fromworkdir('hello.txt')
+    assert testrepo.get_attr(_PathLike('hello.txt'), 'eol') == 'crlf'
+
+    filters = testrepo.load_filter_list(_PathLike('hello.txt'))
+    assert filters is not None
+    assert filters.apply_to_file(testrepo, _PathLike('hello.txt')) == (
+        filters.apply_to_file(testrepo, 'hello.txt')
+    )
+
+    testrepo.odb.add_disk_alternate(_PathLike(testrepo.path + 'objects'))
+    assert testrepo.pack(_PathLike(str(tmp_path))) > 0
+    testrepo.add_worktree('wt', _PathLike(str(tmp_path / 'wt')))
+    assert (tmp_path / 'wt' / '.git').exists()
+
+    assert testrepo.submodules.get(_PathLike('hello.txt')) is None
+    assert _PathLike('hello.txt') not in testrepo.submodules
+    with pytest.raises(KeyError):
+        testrepo.submodules[_PathLike('hello.txt')]
+
+
 def test_checkout_ref(testrepo: Repository) -> None:
     ref_i18n = testrepo.lookup_reference('refs/heads/i18n')
 

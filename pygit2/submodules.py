@@ -26,7 +26,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterable, Iterator
-from pathlib import Path
+from os import PathLike
 from typing import TYPE_CHECKING
 
 from ._pygit2 import Oid
@@ -190,7 +190,7 @@ class SubmoduleCollection:
     def __init__(self, repository: BaseRepository):
         self._repository = repository
 
-    def __getitem__(self, name: str | Path) -> Submodule:
+    def __getitem__(self, name: str | PathLike[str]) -> Submodule:
         """
         Look up submodule information by name or path.
         Raises KeyError if there is no such submodule.
@@ -202,7 +202,7 @@ class SubmoduleCollection:
         check_error(err)
         return Submodule._from_c(self._repository, csub[0])
 
-    def __contains__(self, name: str) -> bool:
+    def __contains__(self, name: str | PathLike[str]) -> bool:
         return self.get(name) is not None
 
     def __iter__(self) -> Iterator[Submodule]:
@@ -210,7 +210,7 @@ class SubmoduleCollection:
         for s in self._repository.listall_submodules():
             yield self[s]
 
-    def get(self, name: str) -> Submodule | None:
+    def get(self, name: str | PathLike[str]) -> Submodule | None:
         """
         Look up submodule information by name or path.
         Unlike __getitem__, this returns None if the submodule is not found.
